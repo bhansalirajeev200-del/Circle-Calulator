@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Circle Calc">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Circle Cost Calculator (PWA)</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif; margin: 0; padding: 16px; background: #f6f7f9; }
+    .app { max-width: 560px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.06); }
+    h1 { margin: 4px 0 16px; font-size: 20px; text-align: center; }
+    label { display: block; font-size: 14px; margin: 10px 0 6px; }
+    input { width: 100%; font-size: 16px; padding: 10px 12px; border: 1px solid #dcdfe3; border-radius: 10px; background: #fff; }
+    input:focus { outline: none; border-color: #4f8cff; box-shadow: 0 0 0 3px rgba(79,140,255,.15); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    button { width: 100%; margin-top: 14px; padding: 12px 14px; font-size: 16px; border: 0; border-radius: 12px; background: #0ea5e9; color: #fff; }
+    button:active { transform: translateY(1px); }
+    .result { margin-top: 16px; padding: 12px; border-radius: 12px; background: #f1f5f9; font-weight: 600; }
+    .muted { color: #64748b; font-weight: 500; }
+    .note { margin-top: 10px; font-size: 12px; color: #64748b; }
+    .footer { margin-top: 14px; font-size: 12px; text-align: center; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Circle Cost Calculator</h1>
+    <div class="grid">
+      <div>
+        <label for="pattaRate">Patta Rate (₹/kg)</label>
+        <input type="number" id="pattaRate" inputmode="decimal" placeholder="e.g., 150">
+      </div>
+      <div>
+        <label for="scrapRate">Scrap Rate (₹/kg)</label>
+        <input type="number" id="scrapRate" inputmode="decimal" placeholder="e.g., 30">
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label for="diff">Diff (Lappa/Kuniya) (₹)</label>
+        <input type="number" id="diff" inputmode="decimal" placeholder="e.g., 10">
+      </div>
+      <div>
+        <label for="circlePct">Circle % (0–100)</label>
+        <input type="number" id="circlePct" inputmode="decimal" placeholder="e.g., 85">
+      </div>
+    </div>
+
+    <button onclick="calc()">Calculate</button>
+
+    <div id="result" class="result" style="display:none;"></div>
+    <div class="note">Formula: ((Patta − Scrap − Diff) × (Scrap% ÷ Circle%)) + 2.5 + Patta, where Scrap% = (100 − Circle%).</div>
+    <div class="footer">Install to Home Screen for app-like experience. Works offline after first open.</div>
+  </div>
+
+  <script>
+    // Register service worker for offline support
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js');
+      });
+    }
+
+    function calc() {
+      const patta = parseFloat(document.getElementById('pattaRate').value);
+      const scrap = parseFloat(document.getElementById('scrapRate').value);
+      const diff = parseFloat(document.getElementById('diff').value);
+      const circlePctInput = parseFloat(document.getElementById('circlePct').value);
+
+      const out = document.getElementById('result');
+
+      if ([patta, scrap, diff, circlePctInput].some(v => Number.isNaN(v))) {
+        out.style.display = 'block';
+        out.innerHTML = 'Please fill in all fields.';
+        return;
+      }
+      if (circlePctInput <= 0 || circlePctInput >= 100) {
+        out.style.display = 'block';
+        out.innerHTML = 'Circle % must be > 0 and < 100.';
+        return;
+      }
+
+      const circle = circlePctInput / 100;
+      const scrapPct = 1 - circle; // (100 - circle%)/100
+
+      const cost = ((patta - scrap - diff) * (scrapPct / circle)) + 2.5 + patta;
+
+      out.style.display = 'block';
+      out.innerHTML = `
+        <div>Final Cost per Circle: ₹${cost.toFixed(2)}</div>
+        <div class="muted">Circle %: ${(circle*100).toFixed(2)}% &nbsp; | &nbsp; Scrap %: ${(scrapPct*100).toFixed(2)}%</div>
+      `;
+    }
+  </script>
+</body>
+</html>
